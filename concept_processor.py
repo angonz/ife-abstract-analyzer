@@ -22,7 +22,9 @@ Abstract:
 Return only the concept, no punctuation.
 """
 KEYWORDS_PROMPT_TEMPLATE = (
-    """Provide EXACTLY ten single English words that best describe the following abstract.\n"
+    """Provide EXACTLY ten single English words that best describe the following abstract. 
+    Consider 'Artificial Intelligence' as a synonym for 'AI', and include only 'AI' in the list for both cases. 
+    Do not include 'Artificial' nor 'Intelligence' in the list if they are related to AI.\n"
     "Abstract:\n{abstract}\n\n"
     "Return only the ten words separated by commas, no numbering or extra text."""
 )
@@ -423,8 +425,9 @@ def _export_concept_weights_for_year(
             distance = float(entry.get("distance", 1.0))
             if not word:
                 continue
+            normalized_word = _normalize_concept(word)
             weight = _distance_to_weight(distance)
-            word_totals[word] = word_totals.get(word, 0) + weight
+            word_totals[normalized_word] = word_totals.get(normalized_word, 0) + weight
 
     if not word_totals:
         return 0
@@ -437,6 +440,27 @@ def _export_concept_weights_for_year(
         writer.writerow(["word", "weight"])
         writer.writerows(sorted_items)
     return len(sorted_items)
+
+
+def _normalize_concept(word: str) -> str:
+    """Normalize concept words to aggregate similar terms.
+    
+    Specifically handles:
+    - "AI" and "Artificial Intelligence" -> "Artificial Intelligence"
+    - Keeps "Artificial" and "Intelligence" separate if not together
+    """
+    normalized = word.strip()
+    
+    # Check if it's exactly "AI" (case-insensitive)
+    if normalized.lower() == "ai":
+        return "Artificial Intelligence"
+    
+    # Check if it's "Artificial Intelligence" in any case variation
+    if normalized.lower() == "artificial intelligence":
+        return "Artificial Intelligence"
+    
+    # Return the original word for all other cases (including "Artificial" or "Intelligence" alone)
+    return normalized
 
 
 def _distance_to_weight(distance: float) -> float:
