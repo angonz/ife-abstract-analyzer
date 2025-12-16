@@ -398,6 +398,68 @@ def export_concept_weights(
         return total_rows
 
 
+def export_ai_education_cluster_weights(
+    db_path: Path,
+    output_dir: Path,
+) -> int:
+    """Export wordcloud weights for articles in the 'AI in Education' cluster only.
+    
+    Combines all years into a single file: wordcloud_ai_education.csv
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    with sqlite3.connect(db_path) as conn:
+        # Find the cluster ID for "AI in Education"
+        cluster_id_row = conn.execute(
+            "SELECT cluster FROM cluster_labels WHERE LOWER(name) LIKE '%ai%education%' OR LOWER(name) LIKE '%ai in education%'"
+        ).fetchone()
+        
+        if not cluster_id_row:
+            print("Warning: 'AI in Education' cluster not found")
+            return 0
+        
+        cluster_id = cluster_id_row[0]
+        
+        # Get all concept lists for articles in this cluster (all years)
+        rows = conn.execute(
+            "SELECT concept_list FROM articles WHERE concept_list IS NOT NULL AND cluster = ?",
+            (cluster_id,),
+        ).fetchall()
+        
+        if not rows:
+            print(f"Warning: No articles found in cluster {cluster_id}")
+            return 0
+        
+        word_totals: dict[str, int] = {}
+        for (concept_json,) in rows:
+            if not concept_json:
+                continue
+            entries = json.loads(concept_json)
+            if not isinstance(entries, list):
+                continue
+            for entry in entries:
+                word = entry.get("word")
+                distance = float(entry.get("distance", 1.0))
+                if not word:
+                    continue
+                normalized_word = _normalize_concept(word)
+                weight = _distance_to_weight(distance)
+                word_totals[normalized_word] = word_totals.get(normalized_word, 0) + weight
+        
+        if not word_totals:
+            return 0
+        
+        sorted_items = sorted(word_totals.items(), key=lambda item: item[1], reverse=True)
+        out_path = output_dir / "wordcloud_ai_education.csv"
+        with out_path.open("w", newline="", encoding="utf-8") as csvfile:
+            writer = csv.writer(csvfile)
+            writer.writerow(["word", "weight"])
+            writer.writerows(sorted_items)
+        
+        print(f"Exported {len(rows)} articles from 'AI in Education' cluster to {out_path}")
+        return len(sorted_items)
+
+
 def _export_concept_weights_for_year(
     conn: sqlite3.Connection,
     output_dir: Path,

@@ -15,6 +15,7 @@ from concept_processor import (
     generate_concept_lists,
     compute_ai_distance,
     export_concept_weights,
+    export_ai_education_cluster_weights,
     generate_cluster_names,
     generate_summaries,
 )
@@ -189,6 +190,15 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="When exporting concept weights, filter and name CSVs by this year",
     )
+    parser.add_argument(
+        "--export-ai-education",
+        nargs="?",
+        type=Path,
+        const=Path("data"),
+        default=None,
+        metavar="DIR",
+        help="Export concept weights for 'AI in Education' cluster only (all years combined)",
+    )
     return parser.parse_args()
 
 
@@ -261,6 +271,9 @@ def main() -> None:
     if args.export_concepts:
         rows = export_concept_weights(args.db, args.export_concepts, year=args.export_year)
         print(f"Exported {rows} concept weight rows to {args.export_concepts}")
+    if args.export_ai_education:
+        rows = export_ai_education_cluster_weights(args.db, args.export_ai_education)
+        print(f"Exported {rows} concept weight rows for 'AI in Education' cluster to {args.export_ai_education}")
     if not any(
         [
             args.ingest,
@@ -273,6 +286,7 @@ def main() -> None:
             args.ai_distance,
             args.plot_clusters,
             args.export_concepts,
+            args.export_ai_education,
         ]
     ):
         print("No action taken. Use --ingest and/or --embed.")

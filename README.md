@@ -194,15 +194,22 @@ Run `./main.py` without arguments to display help. The CLI supports the followin
 
 # Export all years (one CSV per year)
 ./main.py --export-concepts data/wordclouds
+
+# Export AI in Education cluster only (all years combined)
+./main.py --export-ai-education data/wordclouds
 ```
 
 **Options:**
 - `--export-concepts [DIR]` — Export aggregated concept weights (default: `data`)
 - `--export-year YEAR` — Filter and name CSV by specific year
+- `--export-ai-education [DIR]` — Export concept weights for 'AI in Education' cluster only (default: `data`)
 
 **Notes:**
 - Outputs `wordcloud_<year>.csv` files with concept weights
 - Unknown years export to `wordcloud_unknown.csv`
+- AI in Education cluster exports to `wordcloud_ai_education.csv` (all years combined)
+- "AI" and "Artificial Intelligence" are automatically consolidated as a single concept in all exports
+- "Artificial" and "Intelligence" remain separate when not appearing together
 
 ### Chaining Operations
 
